@@ -1,0 +1,274 @@
+{
+  "name": "AI Email Classification System",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyHour"
+            }
+          ]
+        },
+        "maxResults": 5,
+        "filters": {
+          "q": "in:inbox -label:AI-Processed"
+        }
+      },
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ],
+      "id": "53cc1148-1ef2-45cc-ae5e-7053ef4425e3",
+      "name": "Gmail Trigger",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "bW56HfZPl4BdwXh1",
+          "name": "Gmail account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "claude-sonnet-4-6",
+          "cachedResultName": "Claude Sonnet 4.6"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.5,
+      "position": [
+        496,
+        -144
+      ],
+      "id": "39e76d15-d1a0-4c78-91ac-4ae6fc2e902b",
+      "name": "Anthropic Chat Model",
+      "credentials": {
+        "anthropicApi": {
+          "id": "xkfjaEilodTCWQAM",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are an email classifier.\n\nYour task is to classify an email into EXACTLY ONE of these labels:\n\nAction Required\nAI\nHealth\nLearning\nNewsletters\nNotes\nPersonal\nSocials\nTravels\nWork\n\nRules:\n- Return ONLY one label.\n- Do not explain.\n- Do not use punctuation.\n- Never invent new labels.\n\nEmail:\n\nFrom:\n{{ $json.From }}\n\nSubject:\n{{ $json.Subject }}\n\nSnippet:\n{{ $json.snippet }}",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        224,
+        0
+      ],
+      "id": "f8ddba03-02d0-4a1c-b34a-b95fdf176f44",
+      "name": "Classify Email"
+    },
+    {
+      "parameters": {
+        "resource": "label"
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        576,
+        0
+      ],
+      "id": "3a9215f5-63bc-462b-9382-3ae331a8bc7b",
+      "name": "Get Labels",
+      "webhookId": "ae4fda21-68f5-4d58-8698-4a8fffc5ffba",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "bW56HfZPl4BdwXh1",
+          "name": "Gmail account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Ambil output Claude\nconst aiLabel = $(\"Classify Email\").first().json.text.trim();\n\n// Ambil semua label Gmail\nconst labels = $(\"Get Labels\").all();\n\n// Cari label yang namanya sama\nconst match = labels.find(\n  item => item.json.name === aiLabel\n);\n\nif (!match) {\n  throw new Error(`Label \"${aiLabel}\" tidak ditemukan di Gmail.`);\n}\n\n// Return Label ID\nreturn [\n  {\n    json: {\n      labelId: match.json.id,\n      labelName: match.json.name\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        784,
+        0
+      ],
+      "id": "c77b1f19-c022-41d3-8e8b-35e151e0c1b2",
+      "name": "Match Label ID"
+    },
+    {
+      "parameters": {
+        "operation": "addLabels",
+        "messageId": "={{$node[\"Gmail Trigger\"].json.id}}",
+        "labelIds": "={{ [$json.labelId] }}"
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        992,
+        0
+      ],
+      "id": "98c7a171-2d5b-4840-a377-431edb5ab92f",
+      "name": "Apply Label",
+      "webhookId": "c6d53135-e90c-47bb-b3a1-f5e634c70068",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "bW56HfZPl4BdwXh1",
+          "name": "Gmail account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "Watch incoming Gmail messages.",
+        "height": 80,
+        "width": 160
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -32,
+        160
+      ],
+      "id": "c0fdd392-1722-4df3-a86d-f95534b0106f",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "Claude classifies each email\ninto one predefined category.",
+        "height": 96
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        224,
+        160
+      ],
+      "id": "e85b7d98-46a2-44fa-9caf-27aa64ce19ee",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "Retrieve Gmail label IDs\nto avoid hardcoding.",
+        "height": 80,
+        "width": 214
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        512,
+        160
+      ],
+      "id": "5ddfed67-196d-4d55-be4d-be8fb0cb9440",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "content": "Find matching Gmail Label ID\nbased on Claude output.",
+        "height": 112,
+        "width": 160
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        768,
+        160
+      ],
+      "id": "d0342c2a-2a91-4f8b-8832-a371e6e3de8f",
+      "name": "Sticky Note3"
+    },
+    {
+      "parameters": {
+        "content": "Automatically apply label\nusing Gmail API.",
+        "height": 80,
+        "width": 224
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        976,
+        160
+      ],
+      "id": "061cf825-b621-4291-af42-d0df92b81b5c",
+      "name": "Sticky Note4"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Anthropic Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Classify Email",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "Classify Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify Email": {
+      "main": [
+        [
+          {
+            "node": "Get Labels",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Labels": {
+      "main": [
+        [
+          {
+            "node": "Match Label ID",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Match Label ID": {
+      "main": [
+        [
+          {
+            "node": "Apply Label",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "ef794217-2b0e-4ece-a2d9-308d84759a8f",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "0f174417e98ba48f4c8f9e2589ae0c71faee0eacec7f76f49d2abda564c9ed9e"
+  },
+  "nodeGroups": [],
+  "id": "AsmH1fZCut5P94iz",
+  "tags": []
+}
