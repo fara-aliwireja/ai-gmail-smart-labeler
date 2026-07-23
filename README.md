@@ -1,19 +1,19 @@
 # ai-gmail-smart-labeler
 AI-powered Gmail email classification and automatic labeling using Claude and n8n.
 
-**Problem**
+## Problem
 Managing a growing Gmail inbox manually is time-consuming and makes it difficult to organize emails consistently.
 
 ## Solution
 This workflow uses Claude AI to classify incoming emails and automatically applies custom Gmail labels using the Gmail API.
 
-**Tech**
+## Tech
 - n8n
 - Gmail API
 - Anthropic Claude
 - JavaScript
 
-**Workflow**
+## Workflow
 Gmail Trigger
 → Claude
 → Get Labels
@@ -21,6 +21,10 @@ Gmail Trigger
 → Apply Label
 
 ![Workflow](AI%20Email%20Classification%20System.png)
+
+## Demo
+
+![Demo](demo.gif)
 
 ## Features
 - AI-powered email classification
