@@ -19,3 +19,5 @@ Gmail Trigger
 → Get Labels
 → Match Label
 → Apply Label
+
+**Design Decision**: Gmail reserves certain system label names (e.g. Social, Promotions, Updates). To avoid conflicts with built-in categories, this workflow uses custom user labels such as Socials and Travels.
